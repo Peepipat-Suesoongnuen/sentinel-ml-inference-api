@@ -1,0 +1,15 @@
+{
+  "model_version": "v1",
+  "trained_at": "2026-12-22T08:45:31.561836+00:00",
+  "algorithm": "IsolationForest",
+  "feature_names": [
+    "request_rate_per_min",
+    "payload_bytes",
+    "error_rate",
+    "session_duration_sec"
+  ],
+  "threshold": 0.0,
+  "contamination": 0.05,
+  "training_samples": 2000,
+  "random_state": 42
+}
