@@ -11,11 +11,13 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app import database
 from app.config import get_settings
 from app.database import init_db
 from app.model_service import model_service
 from app.routes import router
 from app.schemas import ErrorResponse
+from app.security import get_source_ip, record_security_event
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,7 @@ def _build_error_response(
     error_code: str,
     message: str,
     request_id: str,
+    extra_headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body = ErrorResponse(
         error_code=error_code,
@@ -45,6 +48,9 @@ def _build_error_response(
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Cache-Control"] = "no-store"
+    if extra_headers:
+        for header_name, header_value in extra_headers.items():
+            response.headers[header_name] = header_value
     return response
 
 
@@ -81,8 +87,22 @@ def create_app() -> FastAPI:
         field_loc = ".".join(str(part) for part in first_err.get("loc", []))
         err_msg = first_err.get("msg", "Invalid request payload.")
         message = f"{field_loc}: {err_msg}" if field_loc else err_msg
+
+        db = database.SessionLocal()
+        try:
+            record_security_event(
+                db,
+                event_type="VALIDATION_ERROR",
+                endpoint=request.url.path,
+                source_ip=get_source_ip(request),
+                http_status=422,
+                detail=f"Validation failed: {message}",
+            )
+        finally:
+            db.close()
+
         return _build_error_response(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             error_code="VALIDATION_ERROR",
             message=message,
             request_id=request_id,
@@ -99,11 +119,13 @@ def create_app() -> FastAPI:
         else:
             error_code = "INVALID_REQUEST" if exc.status_code == 400 else "HTTP_ERROR"
             message = str(exc.detail)
+        extra_headers = dict(exc.headers) if exc.headers else None
         return _build_error_response(
             status_code=exc.status_code,
             error_code=error_code,
             message=message,
             request_id=request_id,
+            extra_headers=extra_headers,
         )
 
     @app.exception_handler(Exception)

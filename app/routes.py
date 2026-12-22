@@ -21,9 +21,11 @@ from app.schemas import (
     PredictRequest,
     PredictResponse,
 )
+from app.security import enforce_rate_limit, require_api_key
 
 router = APIRouter()
 DbSession = Annotated[Session, Depends(get_db)]
+ProtectedDependencies = [Depends(require_api_key), Depends(enforce_rate_limit)]
 
 
 @router.get("/health", response_model=HealthResponse, tags=["System"])
@@ -47,7 +49,12 @@ def health_check(db: DbSession) -> HealthResponse | JSONResponse:
     return payload
 
 
-@router.post("/predict", response_model=PredictResponse, tags=["Inference"])
+@router.post(
+    "/predict",
+    response_model=PredictResponse,
+    tags=["Inference"],
+    dependencies=ProtectedDependencies,
+)
 def predict(
     payload: PredictRequest,
     request: Request,
@@ -100,7 +107,12 @@ def predict(
     )
 
 
-@router.get("/metrics", response_model=MetricsResponse, tags=["Observability"])
+@router.get(
+    "/metrics",
+    response_model=MetricsResponse,
+    tags=["Observability"],
+    dependencies=ProtectedDependencies,
+)
 def get_metrics(db: DbSession) -> MetricsResponse:
     """Aggregate inference counts, anomaly rate, average latency, and security alerts."""
     stats_stmt = select(
@@ -132,7 +144,12 @@ def get_metrics(db: DbSession) -> MetricsResponse:
     )
 
 
-@router.get("/audit/recent", response_model=list[AuditLogEntry], tags=["Security"])
+@router.get(
+    "/audit/recent",
+    response_model=list[AuditLogEntry],
+    tags=["Security"],
+    dependencies=ProtectedDependencies,
+)
 def get_recent_audit_logs(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
