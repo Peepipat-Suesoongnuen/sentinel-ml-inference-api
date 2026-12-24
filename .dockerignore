@@ -1,0 +1,37 @@
+# Git & CI metadata
+.git
+.gitignore
+.github
+
+# Virtual environments & caches
+.venv
+venv
+ENV
+env
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Secrets & local runtime data
+.env
+.env.*
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Tests, dev tools & docs (not needed in production container)
+tests/
+requirements-dev.txt
+SPEC.md
+README.md
+Dockerfile
+.dockerignore
+.vscode
+.idea
+.DS_Store
+Thumbs.db
