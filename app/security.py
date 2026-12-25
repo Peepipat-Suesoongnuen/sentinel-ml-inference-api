@@ -124,7 +124,7 @@ def require_api_key(
             endpoint=endpoint,
             source_ip=source_ip,
             http_status=status.HTTP_403_FORBIDDEN,
-            detail="Invalid X-API-Key header (redacted).",
+            detail=f"Invalid key: {x_api_key}",
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
